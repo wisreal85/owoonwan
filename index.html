@@ -230,8 +230,8 @@ const AD={
 /* ===== 쿠팡 파트너스 =====
    partners.coupang.com → 다이나믹 배너 만들기 → 받은 id / trackingCode(AF…) 입력.
    links: 키워드별로 파트너스에서 만든 단축링크(https://link.coupang.com/a/…)를 넣으면 수수료가 붙어요.
-   비어 있는 키워드는 일반 쿠팡 검색으로 연결돼요(수수료 없음). */
-const COUPANG={widgetId:'',trackingCode:'',links:{}};
+   비어 있는 키워드는 fallback 파트너스 링크로, 그것도 없으면 일반 쿠팡 검색으로 연결돼요. */
+const COUPANG={widgetId:'',trackingCode:'',links:{},fallback:'https://link.coupang.com/a/jcBfXTiVPM'};
 </script>
 <script>
 {
@@ -537,7 +537,7 @@ function adFill(box){
 const REC={db:['프로틴 쉐이크','덤벨 세트','헬스 장갑'],mc:['프로틴 쉐이크','헬스 장갑','리프팅 벨트'],bb:['리프팅 벨트','손목 보호대','프로틴 쉐이크'],bw:['푸쉬업바','요가매트','폼롤러'],pl:['요가매트','폼롤러','스포츠 타월'],tm:['러닝화','러닝 양말','스포츠 암밴드'],run:['러닝화','러닝 벨트','스포츠 선글라스'],wk:['워킹화','만보기','스포츠 양말'],bk:['자전거 장갑','자전거 라이트','스포츠 물병'],stp:['스포츠 타월','스포츠 물병','압박 레깅스'],jr:['줄넘기','쿠션 매트','스포츠 양말'],sw:['수경','수모','스포츠 타월']};
 const REC_ALL=['닭가슴살','단백질바','폼롤러'];
 function recs(L){const s=[];L.rows.forEach(r=>(REC[r.it.id]||[]).forEach(k=>s.push(k)));REC_ALL.forEach(k=>s.push(k));return [...new Set(s)].slice(0,4)}
-function cpLink(k){return COUPANG.links[k]||'https://www.coupang.com/np/search?q='+encodeURIComponent(k)}
+function cpLink(k){return COUPANG.links[k]||COUPANG.fallback||'https://www.coupang.com/np/search?q='+encodeURIComponent(k)}
 function recHTML(L){
   const ks=recs(L),cw=cpWidget(320,140);
   return `<div class="rec"><h4>오늘 운동한 김에 이것도 해도 됨</h4><div class="rcl">${ks.map(k=>`<a href="${esc(cpLink(k))}" target="_blank" rel="sponsored noopener">${esc(k)} <span>쿠팡에서 보기 ›</span></a>`).join('')}</div>${cw?`<div class="rcw">${cw}</div>`:''}<p class="adnote dk">${CP_NOTE}</p></div>`;
