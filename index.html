@@ -204,6 +204,15 @@ h2{font-size:26px;line-height:1.3;font-weight:900;letter-spacing:-.02em;margin:1
 .adph small{font-weight:500;font-size:12px}
 .adgo{min-height:54px;min-width:240px;border:0;border-radius:16px;background:var(--yel);color:#111;font-weight:900;font-size:17px;cursor:pointer}
 .adgo:disabled{background:#3a3b43;color:#9a9caa;cursor:default}
+.adnote{margin:-6px 0 0;max-width:300px;color:#7d8090;font-size:11px;line-height:1.4;text-align:center}
+.adnote.dk{color:#777;margin:8px 0 0;max-width:none}
+.rec{border:2px solid var(--pink);border-radius:10px;padding:10px 12px;margin:14px 0}
+.rec h4{margin:0 0 8px;font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:18px}
+.rcl{display:grid;gap:6px}
+.rcl a{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:40px;padding:0 10px;border-radius:8px;background:rgba(0,0,0,.05);color:inherit;text-decoration:none;font-weight:700;font-size:14px}
+.rcl a span{font-weight:400;font-size:12px;color:var(--red);white-space:nowrap}
+.rcw{margin-top:8px;overflow:hidden;display:flex;justify-content:center}
+.rcw iframe{max-width:100%}
 .adx{background:none;border:0;color:#8d8f9a;font-size:14px;cursor:pointer;min-height:40px}
 </style>
 
@@ -214,7 +223,15 @@ h2{font-size:26px;line-height:1.3;font-weight:900;letter-spacing:-.02em;margin:1
    카카오 애드핏(adfit.kakao.com)에서 매체 등록 → 광고단위(300x250) 승인 후
    발급된 광고단위 ID(DAN-로 시작)를 unit 에 넣으면 실제 광고가 나와요.
    비어 있으면 "광고 자리" 자리표시가 대신 보여요. */
-const AD={unit:'',w:300,h:250,wait:3};
+const AD={
+  adsense:{client:'',slot:''},      // 구글 애드센스: client='ca-pub-…', slot='숫자' (승인 후)
+  adfit:{unit:''},                  // 다음(카카오) 애드핏: 'DAN-…' (제휴 인증코드 받은 뒤)
+  w:300,h:250,wait:3};              // 위 둘이 비어 있으면 쿠팡 파트너스 배너를 대신 보여줘요
+/* ===== 쿠팡 파트너스 =====
+   partners.coupang.com → 다이나믹 배너 만들기 → 받은 id / trackingCode(AF…) 입력.
+   links: 키워드별로 파트너스에서 만든 단축링크(https://link.coupang.com/a/…)를 넣으면 수수료가 붙어요.
+   비어 있는 키워드는 일반 쿠팡 검색으로 연결돼요(수수료 없음). */
+const COUPANG={widgetId:'',trackingCode:'',links:{}};
 </script>
 <script>
 {
@@ -440,6 +457,7 @@ function receiptHTML(L){
   ${G?`<div class="cp"><h4>${G.ng}등급까지 조금만 더</h4><div class="li"><span>목표</span><span>상위 ${L.top}% → <b>${G.T}%</b></span></div><div class="gb"><span>지금 달성률</span><em>${G.pct}%</em><i><u style="width:${G.pct}%"></u></i></div><div class="li"><span>러닝머신 6km/h로</span><span><b>${G.tm}분</b> 더</span></div><div class="li"><span>또는 스쿼트 15회를</span><span><b>${G.sq}세트</b> 더</span></div></div>`:`<div class="cp"><h4>최고 등급 달성</h4><div class="li"><span>내일도 오늘만큼이면</span><span><b>S 유지</b></span></div></div>`}
   ${stampSVG(L.grade)}
   <p class="say" id="say">${esc(phrase())}</p>
+  ${recHTML(L)}
   <div class="qr"><div class="qi">${qrSVG()}</div><div><b>나도 칭찬받으러 가기</b><small>찍거나 링크로 들어와서 오늘 운동을 적어보세요</small><small>${URL.replace("https://","")}</small></div></div>
   <div class="code"></div><div class="fine">마운자로·수명·질병·허가 내용은 웃자고 만든 환산이에요.<br>칼로리는 MET 기반 대략치, PT 1회 약 6.6만원,<br>건배는 적당히.</div>`;
 }
@@ -497,10 +515,32 @@ async function nativeShare(){
    공유창(navigator.share)과 클립보드는 사용자의 "직접 클릭" 안에서만 열리기 때문에,
    광고를 보여준 뒤 [공유하기] 버튼을 한 번 더 누르면 그 클릭으로 공유가 실행돼요. */
 window.owoonAdFail=function(){const bx=document.querySelector('.adbox');if(bx)bx.innerHTML='<div class="adph">오늘은 광고가 쉬는 중<br><small>바로 공유할 수 있어요</small></div>'};
+const CP_NOTE='이 서비스는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.';
+function cpWidget(w,h){return COUPANG.widgetId&&COUPANG.trackingCode?`<iframe src="https://ads-partners.coupang.com/widgets.html?id=${encodeURIComponent(COUPANG.widgetId)}&template=carousel&trackingCode=${encodeURIComponent(COUPANG.trackingCode)}&subId=&width=${w}&height=${h}" width="${w}" height="${h}" frameborder="0" scrolling="no" referrerpolicy="unsafe-url" title="쿠팡 추천 상품"></iframe>`:''}
 function adFill(box){
-  if(!AD.unit){box.innerHTML='<div class="adph">광고 자리 '+AD.w+'×'+AD.h+'<br><small>애드핏 광고단위 승인 후 실제 광고가 나와요</small></div>';return}
-  box.innerHTML=`<ins class="kakao_ad_area" style="display:none" data-ad-unit="${esc(AD.unit)}" data-ad-width="${AD.w}" data-ad-height="${AD.h}" data-ad-onfail="owoonAdFail"></ins>`;
-  const s=document.createElement('script');s.async=true;s.src='https://t1.daumcdn.net/kas/static/ba.min.js';s.onerror=window.owoonAdFail;box.appendChild(s);
+  const A=AD.adsense,F=AD.adfit;
+  if(A.client&&A.slot){
+    box.innerHTML=`<ins class="adsbygoogle" style="display:inline-block;width:${AD.w}px;height:${AD.h}px" data-ad-client="${esc(A.client)}" data-ad-slot="${esc(A.slot)}"></ins>`;
+    if(!document.getElementById('gads')){const s=document.createElement('script');s.id='gads';s.async=true;s.crossOrigin='anonymous';s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+encodeURIComponent(A.client);s.onerror=window.owoonAdFail;document.head.appendChild(s)}
+    try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){window.owoonAdFail()}
+    return;
+  }
+  if(F.unit){
+    box.innerHTML=`<ins class="kakao_ad_area" style="display:none" data-ad-unit="${esc(F.unit)}" data-ad-width="${AD.w}" data-ad-height="${AD.h}" data-ad-onfail="owoonAdFail"></ins>`;
+    const s=document.createElement('script');s.async=true;s.src='https://t1.daumcdn.net/kas/static/ba.min.js';s.onerror=window.owoonAdFail;box.appendChild(s);return;
+  }
+  const cw=cpWidget(AD.w,AD.h);
+  if(cw){box.innerHTML=cw;box.insertAdjacentHTML('afterend',`<p class="adnote">${CP_NOTE}</p>`);return}
+  box.innerHTML='<div class="adph">광고 자리 '+AD.w+'×'+AD.h+'<br><small>애드센스·애드핏·쿠팡 배너 ID를 넣으면 실제 광고가 나와요</small></div>';
+}
+/* 운동 종류별 쿠팡 추천 */
+const REC={db:['프로틴 쉐이크','덤벨 세트','헬스 장갑'],mc:['프로틴 쉐이크','헬스 장갑','리프팅 벨트'],bb:['리프팅 벨트','손목 보호대','프로틴 쉐이크'],bw:['푸쉬업바','요가매트','폼롤러'],pl:['요가매트','폼롤러','스포츠 타월'],tm:['러닝화','러닝 양말','스포츠 암밴드'],run:['러닝화','러닝 벨트','스포츠 선글라스'],wk:['워킹화','만보기','스포츠 양말'],bk:['자전거 장갑','자전거 라이트','스포츠 물병'],stp:['스포츠 타월','스포츠 물병','압박 레깅스'],jr:['줄넘기','쿠션 매트','스포츠 양말'],sw:['수경','수모','스포츠 타월']};
+const REC_ALL=['닭가슴살','단백질바','폼롤러'];
+function recs(L){const s=[];L.rows.forEach(r=>(REC[r.it.id]||[]).forEach(k=>s.push(k)));REC_ALL.forEach(k=>s.push(k));return [...new Set(s)].slice(0,4)}
+function cpLink(k){return COUPANG.links[k]||'https://www.coupang.com/np/search?q='+encodeURIComponent(k)}
+function recHTML(L){
+  const ks=recs(L),cw=cpWidget(320,140);
+  return `<div class="rec"><h4>오늘 운동한 김에 이것도 해도 됨</h4><div class="rcl">${ks.map(k=>`<a href="${esc(cpLink(k))}" target="_blank" rel="sponsored noopener">${esc(k)} <span>쿠팡에서 보기 ›</span></a>`).join('')}</div>${cw?`<div class="rcw">${cw}</div>`:''}<p class="adnote dk">${CP_NOTE}</p></div>`;
 }
 function adGate(label,fn){
   const d=document.createElement('div');d.className='adov';d.setAttribute('role','dialog');d.setAttribute('aria-label','공유 전 광고');
